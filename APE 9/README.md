@@ -1,7 +1,7 @@
 # exclusion-mutua-distribuidos — APE 9: Implementación de algoritmos de exclusión mutua
 
 **Asignatura:** Sistemas Distribuidos — 6to ciclo, Unidad 2
-**Estudiante:** Fabricio Josue Ruiz Aguilar
+**Estudiante:** Isaac Xavier Cartuche Delgado
 
 Simulación de tres algoritmos de exclusión mutua distribuida con `multiprocessing`
 (solo librerías estándar de Python) y un experimento de inanición sobre el Anillo de Token.
