@@ -1,0 +1,107 @@
+Parámetros de red simulada: latencia=10 ms, timeout=30 ms
+
+==================================================================
+ESCENARIO A: falla del coordinador P5 (P2 detecta)
+==================================================================
+Procesos: P1..P5 | Coordinador inicial: P5 | Inactivos: [5] | Detecta/Inicia: P2
+[t=   0.0 ms] P2 detecta que el coordinador P5 NO responde (timeout)
+[t=   0.0 ms] P2   -> P3   : ELECTION    
+[t=   0.0 ms] P2   -> P4   : ELECTION    
+[t=   0.0 ms] P2   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  10.0 ms] P3   -> P2   : OK          
+[t=  10.0 ms] P3   -> P4   : ELECTION    
+[t=  10.0 ms] P3   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  10.0 ms] P4   -> P2   : OK          
+[t=  10.0 ms] P4   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  20.0 ms] P4   -> P3   : OK          
+[t=  40.0 ms] P4   -> P1   : COORDINATOR 
+[t=  40.0 ms] P4   -> P2   : COORDINATOR 
+[t=  40.0 ms] P4   -> P3   : COORDINATOR 
+------------------------------------------------------------------
+ELECTION=6  OK=3  COORDINATOR=3  TOTAL=12  (sin respuesta=3)
+Nuevo coordinador: P4
+Tiempo de convergencia (virtual): 50.0 ms | tiempo real de CPU: 7530.3 us
+Estado consistente en procesos activos: true
+
+==================================================================
+ESCENARIO B: fallas simultáneas de P5 y P4 (P2 detecta)
+==================================================================
+Procesos: P1..P5 | Coordinador inicial: P5 | Inactivos: [5, 4] | Detecta/Inicia: P2
+[t=   0.0 ms] P2 detecta que el coordinador P5 NO responde (timeout)
+[t=   0.0 ms] P2   -> P3   : ELECTION    
+[t=   0.0 ms] P2   -> P4   : ELECTION    (sin respuesta: destino inactivo)
+[t=   0.0 ms] P2   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  10.0 ms] P3   -> P2   : OK          
+[t=  10.0 ms] P3   -> P4   : ELECTION    (sin respuesta: destino inactivo)
+[t=  10.0 ms] P3   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  40.0 ms] P3   -> P1   : COORDINATOR 
+[t=  40.0 ms] P3   -> P2   : COORDINATOR 
+------------------------------------------------------------------
+ELECTION=5  OK=1  COORDINATOR=2  TOTAL=8  (sin respuesta=4)
+Nuevo coordinador: P3
+Tiempo de convergencia (virtual): 50.0 ms | tiempo real de CPU: 253.4 us
+Estado consistente en procesos activos: true
+
+==================================================================
+ESCENARIO C: falla de P5, detecta P4 (mejor caso)
+==================================================================
+Procesos: P1..P5 | Coordinador inicial: P5 | Inactivos: [5] | Detecta/Inicia: P4
+[t=   0.0 ms] P4 detecta que el coordinador P5 NO responde (timeout)
+[t=   0.0 ms] P4   -> P5   : ELECTION    (sin respuesta: destino inactivo)
+[t=  30.0 ms] P4   -> P1   : COORDINATOR 
+[t=  30.0 ms] P4   -> P2   : COORDINATOR 
+[t=  30.0 ms] P4   -> P3   : COORDINATOR 
+------------------------------------------------------------------
+ELECTION=1  OK=0  COORDINATOR=3  TOTAL=4  (sin respuesta=1)
+Nuevo coordinador: P4
+Tiempo de convergencia (virtual): 40.0 ms | tiempo real de CPU: 211.7 us
+Estado consistente en procesos activos: true
+
+==================================================================
+ESCENARIO D: el proceso de mayor ID (P5) está activo
+==================================================================
+Procesos: P1..P5 | Coordinador inicial: P5 | Inactivos: [] | Detecta/Inicia: P2
+(El coordinador P5 sigue activo; P2 lanza una elección de prueba)
+[t=   0.0 ms] P2   -> P3   : ELECTION    
+[t=   0.0 ms] P2   -> P4   : ELECTION    
+[t=   0.0 ms] P2   -> P5   : ELECTION    
+[t=  10.0 ms] P3   -> P2   : OK          
+[t=  10.0 ms] P3   -> P4   : ELECTION    
+[t=  10.0 ms] P3   -> P5   : ELECTION    
+[t=  10.0 ms] P4   -> P2   : OK          
+[t=  10.0 ms] P4   -> P5   : ELECTION    
+[t=  10.0 ms] P5   -> P2   : OK          
+[t=  20.0 ms] P4   -> P3   : OK          
+[t=  20.0 ms] P5   -> P3   : OK          
+[t=  20.0 ms] P5   -> P4   : OK          
+[t=  40.0 ms] P5   -> P1   : COORDINATOR 
+[t=  40.0 ms] P5   -> P2   : COORDINATOR 
+[t=  40.0 ms] P5   -> P3   : COORDINATOR 
+[t=  40.0 ms] P5   -> P4   : COORDINATOR 
+------------------------------------------------------------------
+ELECTION=6  OK=6  COORDINATOR=4  TOTAL=16  (sin respuesta=0)
+Nuevo coordinador: P5
+Tiempo de convergencia (virtual): 50.0 ms | tiempo real de CPU: 735.6 us
+Estado consistente en procesos activos: true
+
+==================================================================
+COMPARACIÓN POR NÚMERO DE PROCESOS (cae PN, detecta P2 / detecta P(N-1))
+==================================================================
+N     Iniciador  ELECTION  OK      COORDINATOR  TOTAL    Conv.(ms)      Real(us)     Lider 
+3     P2         1         0       1            2        40.0           93.6         P2    
+5     P2         6         3       3            12       50.0           144.0        P4    
+5     P4         1         0       3            4        40.0           33.7         P4    
+10    P2         36        28      8            72       50.0           177.9        P9    
+10    P9         1         0       8            9        40.0           15.7         P9    
+20    P2         171       153     18           342      50.0           304.9        P19   
+20    P19        1         0       18           19       40.0           17.0         P19   
+50    P2         1176      1128    48           2352     50.0           1704.1       P49   
+50    P49        1         0       48           49       40.0           30.4         P49   
+100   P2         4851      4753    98           9702     50.0           3756.7       P99   
+100   P99        1         0       98           99       40.0           20.7         P99   
+200   P2         19701     19503   198          39402    50.0           13838.6      P199  
+200   P199       1         0       198          199      40.0           23.5         P199  
+500   P2         124251    123753  498          248502   50.0           161308.5     P499  
+500   P499       1         0       498          499      40.0           118.1        P499  
+
+CSV generado: out/comparacion.csv
