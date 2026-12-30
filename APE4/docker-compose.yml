@@ -1,0 +1,60 @@
+version: "3.8"
+
+services:
+  # Worker TCP 1 - recibe pedidos asignados por el gateway (puerto 7001)
+  worker-7001:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ape4-worker-7001
+    command: python ape/servidores-system/worker.py 7001
+    ports:
+      - "7001:7001"
+    networks:
+      - ape4-red
+
+  # Worker TCP 2 - recibe pedidos asignados por el gateway (puerto 7002)
+  worker-7002:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ape4-worker-7002
+    command: python ape/servidores-system/worker.py 7002
+    ports:
+      - "7002:7002"
+    networks:
+      - ape4-red
+
+  # Sistema principal: orquestador IPC + cliente + gateway de enrutamiento
+  sistema:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ape4-sistema
+    depends_on:
+      - worker-7001
+      - worker-7002
+    networks:
+      - ape4-red
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - PYTHONPATH=/app/ape
+
+  # Ollama opcional: agente de decisión IA (requiere modelo qwen3-coder:30b)
+  # Descomentar si se dispone del modelo y se quiere usar IA real
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ape4-ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama-data:/root/.ollama
+  #   networks:
+  #     - ape4-red
+
+networks:
+  ape4-red:
+    driver: bridge
+
+# volumes:
+#   ollama-data:

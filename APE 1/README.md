@@ -1,55 +1,29 @@
 # APE 1 — Análisis Colaborativo de Arquitecturas en Sistemas Distribuidos
 
 ## Objetivo
-Analizar de manera colaborativa las cuatro arquitecturas fundamentales de sistemas distribuidos:
-- **Cliente-Servidor**
-- **Peer-to-Peer (P2P)**
-- **Multicapa (n-tier)**
-- **Microservicios**
+Analizar de manera colaborativa las cuatro arquitecturas fundamentales de sistemas distribuidos: cliente-servidor, peer-to-peer (P2P), multicapa (n-tier) y microservicios, identificando características, ventajas, desventajas, escalabilidad y casos de uso reales, y aplicando la arquitectura más adecuada a un caso de estudio.
 
-Identificando características, ventajas, desventajas, escalabilidad y casos de uso reales, y aplicando la arquitectura más adecuada a un caso de estudio.
+## Problema que resuelve
+Comprender cuándo aplicar cada arquitectura distribuida según el contexto, evaluar compromisos entre escalabilidad, tolerancia a fallos y complejidad, y justificar técnicamente una selección de arquitectura para un caso de estudio concreto.
 
----
+## Contenido del trabajo
+- Guía oficial de la práctica firmada digitalmente (ape_guia 1 distribuidos-signed-signed-firmado.docx.pdf)
+- Diagrama de las cuatro arquitecturas modelado en draw.io (carpeta Diagrama APE 1)
+- Investigación individual por arquitectura: definición, componentes, ventajas y desventajas, escalabilidad, dos ejemplos reales
+- Matriz comparativa grupal que integra las cuatro arquitecturas con aportes de todos los equipos
+- Caso de estudio con diagrama de solución, justificación técnica (mínimo tres argumentos) e identificación de transparencia, escalabilidad y tolerancia a fallos
+- Reporte individual con conclusiones sobre la arquitectura más versátil y sus argumentos
 
-## Entregables
+## Qué se necesita para replicar o validar el ejercicio
+- Lector de PDF para revisar la guía firmada
+- Visor de diagramas draw.io o aplicación compatible para abrir el archivo XML de la carpeta Diagrama APE 1
+- No requiere ejecución de código ni entorno de software especializado
 
-| # | Entregable | Descripción | Estado |
-|---|------------|-------------|--------|
-| 1 | **Guía oficial** | `ape_guia 1 distribuidos-signed-signed-firmado.docx.pdf` — Enunciado firmado digitalmente | ✅ |
-| 2 | **Diagrama de arquitecturas** | `Diagrama APE 1` (draw.io / XML) — Contiene las 4 arquitecturas modeladas | ✅ |
-| 3 | Investigación individual | Definición, componentes, ventajas/desventajas, escalabilidad, 2 ejemplos reales de la arquitectura asignada | ✅ |
-| 4 | Matriz comparativa grupal | Tabla integrando las 4 arquitecturas con aportes de todos los equipos | ✅ |
-| 5 | Caso de estudio | Diagrama de solución + justificación técnica (mín. 3 argumentos) + identificación de transparencia, escalabilidad y tolerancia a fallos | ✅ |
-| 6 | Reporte individual | Conclusiones (máx. 1 pág.) sobre la arquitectura más versátil y por qué | ✅ |
+## Resultados obtenidos
+- Identificación de las cuatro arquitecturas distribuidas con sus componentes, ventajas y desventajas
+- Matriz comparativa grupal integrando aportes de todos los equipos
+- Caso de estudio resuelto con diagrama de solución y justificación técnica
+- Reporte individual con conclusiones fundamentadas sobre la arquitectura más versátil
 
----
-
-## Metodología
-
-1. **Fase 0** (10 min) — Formación de equipos de 4
-2. **Fase 1** (50 min) — Investigación individual + diagrama en draw.io
-3. **Fase 2** (30 min) — Socialización (5 min/equipo) + llenado matriz grupal
-4. **Fase 3** (55 min) — Caso de estudio: selección, justificación, diagrama
-5. **Fase 4** (25 min) — Reporte individual + compilación grupal + entrega
-
----
-
-## Preguntas de control clave
-- Diferencias estructurales entre cliente-servidor y P2P
-- Rol del middleware y su capa
-- Función de cada capa en 3-tier y beneficio de separación
-- Ventajas/desafíos de microservicios vs monolito
-- Arquitectura adecuada para BitTorrent y por qué
-- Escalabilidad horizontal vs vertical
-- Transparencia: definición y 2 tipos
-- Qué arquitectura sobrevive a fallo de servidor central
-
----
-
-## Archivos del directorio
-```
-APE 1/
-├── ape_guia 1 distribuidos-signed-signed-firmado.docx.pdf  # Documento Guia completado
-├── Diagrama APE 1                                          # Diagrama draw.io (XML)
-└── README.md                                               # Este archivo
-```
+## Declaración de uso de IA
+Este README fue redactado y revisado con asistencia de herramientas de inteligencia artificial para la estructuración del contenido. El estudiante validó que toda la información presentada concuerda con el trabajo realizado y los documentos originales de la práctica.

@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  # Simulador del algoritmo Bully (elección de coordinador distribuido)
+  # Compila y ejecuta los escenarios A-D y genera out/comparacion.csv
+  bully:
+    build:
+      context: ..
+      dockerfile: APE10/Dockerfile
+    container_name: ape10-bully
+    networks:
+      - ape10-red
+    volumes:
+      - ./out:/app/out
+
+networks:
+  ape10-red:
+    driver: bridge

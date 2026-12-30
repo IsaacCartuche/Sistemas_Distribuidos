@@ -1,256 +1,91 @@
 # APE 6 — Sistema Integral de Monitoreo de Flota (IoT + Microservicios)
 
 ## Objetivo
-Sistema completo de monitoreo de flota logística integrando:
-- **Capa IoT (Python + MQTT)**: Simulador sensores → Mosquitto → Suscriptor SQLite + Puente RabbitMQ
-- **Capa Microservicios (Spring Boot + AMQP)**: Consumidores RabbitMQ → H2/JPA → REST API
-- **Infraestructura**: Mosquitto (MQTT) + RabbitMQ (AMQP) con Docker Compose
+Sistema completo de monitoreo de flota logística integrando una capa IoT con Python y MQTT, y una capa de microservicios con Spring Boot y AMQP, exponiendo una API REST para consultar el estado de la flota y consumiendo alertas de RabbitMQ.
 
----
+## Problema que resuelve
+Unificar la telemetría de sensores IoT (GPS, temperatura, combustible) con el procesamiento de alertas mediante microservicios Spring Boot, permitiendo consultar el estado de la flota a través de una API REST y notificar eventos críticos vía RabbitMQ.
 
-## Arquitectura
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           RED HOST (network_mode: host)                     │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌──────────────┐    MQTT/1883    ┌──────────────┐    AMQP/5672    ┌──────┐ │
-│  │  Simulador   │ ──────────────► │  Mosquitto   │ ◄─────────────► │Bridge│ │
-│  │  (Python)    │  flota/{id}/    │  (Broker)    │                 │(Py)  │ │
-│  └──────────────┘   gps/temp/     └──────┬───────┘                 └──┬───┘ │
-│                                           │                            │     │
-│                      ┌────────────────────┘                            │     │
-│                      ▼                                                 │     │
-│  ┌──────────────┐    MQTT/1883    ┌──────────────────┐                │     │
-│  │  Suscriptor  │ ◄────────────── │   Mosquitto      │                │     │
-│  │  SQLite (Py) │  flota/+/...    │                  │                │     │
-│  └──────────────┘                 └──────────────────┘                │     │
-│                                                                             │
-│                                                                       ┌────▼────┐ │
-│                                                                       │RabbitMQ │ │
-│                                                                       │(Mgmt)   │ │
-│                                                                       └────┬────┘ │
-│                                                                            │     │
-│  ┌──────────────────────────────────────────────────────────────────────▼──┐ │
-│  │                    Spring Boot: fleet-monitor                           │ │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐   │ │
-│  │  │ GpsConsumer │  │AlertConsumer│  │GpsRepository│  │FleetController│  │
-│  │  │cola.gps...  │  │cola.alertas.│  │   H2/JPA    │  │  REST API     │   │
-│  │  └─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘   │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Estructura del proyecto
-
+## Códigos y archivos del ejercicio
 ```
 APE6/
-├── docker-compose.yml              # Orquestación completa (host network)
+├── README.md                        # Este archivo
+├── APE_6_Isaac_Cartuche.pdf         # Guía de la práctica
+├── docker-compose.yml               # Orquestación completa (host network)
 ├── infra/
-│   ├── docker-compose.yml          # Solo infra: Mosquitto + RabbitMQ
+│   ├── docker-compose.yml           # Solo infra: Mosquitto + RabbitMQ
 │   └── mosquitto/
-│       ├── config/mosquitto.conf   # listener 1883, persistence
-│       └── data/                   # mosquitto.db persistido
+│       ├── config/mosquitto.conf    # listener 1883, persistence
+│       └── data/                    # mosquitto.db persistido
 └── services/
-    ├── python/                     # Capa IoT (Python)
-    │   ├── bridge.py               # Puente MQTT → RabbitMQ (4 colas)
-    │   ├── simulador_sensores.py   # 3 vehículos × 3 sensores, QoS 1
+    ├── python/                      # Capa IoT (Python)
+    │   ├── bridge.py                # Puente MQTT → RabbitMQ (4 colas)
+    │   ├── simulador_sensores.py    # 3 vehículos × 3 sensores, QoS 1
     │   ├── suscriptor_almacenamiento.py  # SQLite + alertas
-    │   ├── requirements.txt        # paho-mqtt, pika
+    │   ├── requirements.txt         # paho-mqtt, pika
     │   ├── Dockerfile.bridge
     │   └── Dockerfile.simulador
     └── spring-boot/
-        └── fleet-monitor/          # Microservicio Spring Boot
-            ├── Dockerfile          # Multi-stage Maven + JRE
-            ├── pom.xml             # Spring Boot 3.1.5, AMQP, JPA, H2, Web
+        └── fleet-monitor/           # Microservicio Spring Boot
+            ├── Dockerfile           # Multi-stage Maven + JRE
+            ├── pom.xml              # Spring Boot 3.1.5, AMQP, JPA, H2, Web
             └── src/main/java/com/fleet/monitor/
                 ├── config/RabbitMQConfig.java    # DirectExchange + 4 colas + bindings
                 ├── consumer/GpsConsumer.java     # @RabbitListener(cola.gps.telemetria) → H2
                 ├── consumer/AlertConsumer.java   # @RabbitListener(alertas) → notificaciones
-                ├── model/GpsMessage.java         # DTO JSON (vehicle_id, lat, lng, speed, timestamp)
+                ├── model/GpsMessage.java         # DTO JSON
                 ├── model/GpsEntity.java          # JPA Entity → H2 table gps_data
                 ├── repository/GpsRepository.java # JPA + custom queries
                 └── controller/FleetController.java  # REST /api/fleet/status, /vehicle/{id}/telemetria
 ```
 
----
+## Qué se necesita para replicar o ejecutar el ejercicio
+- Docker y Docker Compose
+- Java 17 y Maven (para construir la imagen del microservicio Spring Boot)
 
-## Servicios y Puertos
-
-| Servicio | Contenedor | Puerto | Descripción |
-|----------|------------|--------|-------------|
-| Mosquitto | `mosquitto_broker` | 1883 (MQTT), 9001 (WS) | Broker MQTT IoT |
-| RabbitMQ | `rabbitmq_broker` | 5672 (AMQP), 15672 (UI) | Broker empresarial + Management |
-| Bridge | `mqtt_rabbitmq_bridge` | — | Python: MQTT `flota/#` → RabbitMQ 4 colas |
-| Simulador | `simulador_sensores` | — | Python: 3 vehículos × 3 sensores c/5s |
-| Fleet Monitor | `fleet_monitor` | 8080 | Spring Boot REST + Consumers RabbitMQ |
-
-**Credenciales RabbitMQ:** `admin` / `admin123` (definidas en docker-compose.yml)
-
----
-
-## Colas RabbitMQ (declaradas en bridge.py + RabbitMQConfig.java)
-
-| Cola | Origen | Destino | Patrón |
-|------|--------|---------|--------|
-| `cola.gps.telemetria` | Bridge (todos GPS) | GpsConsumer → H2 | Point-to-point |
-| `cola.alertas.temperatura` | Bridge (temp > 4°C) | AlertConsumer → notificaciones | Pub/Sub via exchange |
-| `cola.combustible.nivel` | Bridge (fuel < 20%) | AlertConsumer → notificaciones | Pub/Sub via exchange |
-| `cola.notificaciones` | AlertConsumer (re-envío) | Futuro consumidor | Competing consumers |
-
-**Exchange:** `exchange.fleet` (Direct) con routing keys: `gps.routing`, `temp.alert`, `fuel.routing`
-
----
-
-## Despliegue completo
+### Comandos de replicación
+Desde la carpeta `APE6`:
 
 ```bash
-cd ~/APE6
-
-# Levantar toda la pila (infra + servicios)
+# Levantar toda la pila (infraestructura + servicios)
 docker compose up --build -d
 
-# Verificar estado
+# Verificar estado de los contenedores
 docker compose ps
-# NAME                  STATUS              PORTS
-# mosquitto_broker      Up                  1883, 9001
-# rabbitmq_broker       Up                  5672, 15672
-# mqtt_rabbitmq_bridge  Up                  (host network)
-# simulador_sensores    Up                  (host network)
-# fleet_monitor         Up                  8080
 
-# Ver logs
+# Ver logs del simulador de sensores
 docker compose logs -f simulador_sensores
-docker compose logs -f mqtt_rabbitmq_bridge
-docker compose logs -f fleet_monitor
+
+# Ver logs del puente MQTT-RabbitMQ
+docker compose logs -f bridge
+
+# Ver logs del microservicio Fleet Monitor
+docker compose logs -f fleet-monitor
 
 # RabbitMQ Management UI
 # http://localhost:15672  (admin / admin123)
+
+# Detener todo
+docker compose down
 ```
 
----
+## Resultados obtenidos
+- Mosquitto y RabbitMQ ejecutándose en Docker con red host para comunicación entre contenedores
+- Simulador de 3 vehículos publicando 9 mensajes por ronda (GPS, temperatura, combustible) con QoS 1
+- Suscriptor SQLite almacenando telemetría con alertas automáticas
+- Puente MQTT a RabbitMQ enrutando a 4 colas (telemetría GPS, alertas temperatura, alertas combustible, notificaciones)
+- Microservicio Spring Boot Fleet Monitor consumiendo colas de RabbitMQ y persistiendo en H2/JPA
+- API REST expuesta en el puerto 8080 con endpoints /api/fleet/status y /vehicle/{id}/telemetria
 
-## Verificación funcional
+## Endpoints REST disponibles
+- GET http://localhost:8080/api/fleet/status — estado general de la flota
+- GET http://localhost:8080/api/fleet/vehicle/{id}/telemetria — telemetría de un vehículo
 
-### 1. Simulador publicando (logs)
-```
-[2026-11-10T...] 3 sensores publicados para VH-001
-[2026-11-10T...] 3 sensores publicados para VH-002
---- Ronda completada (9 mensajes enviados) ---
-```
+## Colas RabbitMQ
+- cola.gps.telemetria: todos los mensajes GPS → GpsConsumer → H2
+- cola.alertas.temperatura: alertas de temperatura > 4°C → AlertConsumer
+- cola.combustible.nivel: alertas de combustible < 20% → AlertConsumer
+- cola.notificaciones: reenvío de notificaciones → futuro consumidor
 
-### 2. Puente enrutando a RabbitMQ
-```
-[RABBITMQ] GPS enviado
-⚠️ [RABBITMQ] Alerta Temp enviada
-⚠️ [RABBITMQ] Alerta Combustible enviada
-```
-
-### 3. Consumidores Spring Boot
-```
-GPS guardado: VH-001
-ALERTA TEMPERATURA: {...}
-ALERTA COMBUSTIBLE: {...}
-```
-
-### 4. REST API Fleet Monitor
-```bash
-# Estado flota
-curl http://localhost:8080/api/fleet/status
-# {"totalVehicles": 3, "activeAlerts": 0, "timestamp": "..."}
-
-# Telemetría vehículo
-curl http://localhost:8080/api/fleet/vehicle/VH-001/telemetria
-# [{"vehicleId":"VH-001","lat":-2.1701,"lng":-79.921,"speed":45.2,"timestamp":"..."}, ...]
-```
-
-### 5. Verificar colas RabbitMQ
-```bash
-docker exec rabbitmq_broker rabbitmqadmin list queues name messages
-# cola.gps.telemetria     15
-# cola.alertas.temperatura 3
-# cola.combustible.nivel   2
-# cola.notificaciones      5
-```
-
----
-
-## Base de datos
-
-| Capa | Motor | Tablas/Entidades |
-|------|-------|------------------|
-| Python (Suscriptor) | SQLite (`telemetria.db`) | `gps_data`, `temp_data`, `fuel_data` |
-| Spring Boot (Fleet Monitor) | H2 (embebido) | `gps_data` (JPA Entity) |
-
----
-
-## Diferencias con APE 5
-
-| Aspecto | APE 5 (Parte 1) | APE 6 (Integral) |
-|---------|-----------------|------------------|
-| **Alcance** | Solo capa IoT (Python) | IoT + Microservicios Spring Boot |
-| **Puente** | 3 colas (GPS, temp, fuel) | **4 colas** (+ notificaciones) |
-| **Consumo RabbitMQ** | No | **Sí: GpsConsumer + AlertConsumer** |
-| **Persistencia alertas** | Solo consola | **Re-envío a `cola.notificaciones`** |
-| **API REST** | No | **Sí: `/api/fleet/status`, `/vehicle/{id}/telemetria`** |
-| **BD microservicios** | No | **H2 + JPA** |
-| **Exchange RabbitMQ** | No (direct queues) | **DirectExchange `exchange.fleet` + bindings** |
-| **Red** | Bridge (puertos mapeados) | **Host network** (localhost entre contenedores) |
-
----
-
-## Archivos Dockerfile
-
-```dockerfile
-# services/python/Dockerfile.simulador
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY simulador_sensores.py .
-CMD ["python", "simulador_sensores.py"]
-
-# services/python/Dockerfile.bridge
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY bridge.py .
-CMD ["python", "bridge.py"]
-
-# services/spring-boot/fleet-monitor/Dockerfile (multi-stage)
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
-WORKDIR /app
-COPY pom.xml .
-RUN mvn -B dependency:go-offline -DskipTests
-COPY src ./src
-RUN mvn -B clean package -DskipTests
-FROM eclipse-temurin:17-jre
-WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
-```
-
----
-
-## Estado: ✅ COMPLETO
-
-| Componente | Implementado | Verificado |
-|------------|--------------|------------|
-| Mosquitto + RabbitMQ (Docker) | ✅ | `docker compose up` |
-| Simulador sensores (Python, QoS 1) | ✅ | Logs 9 msg/ronda |
-| Suscriptor SQLite + alertas | ✅ | `telemetria.db` 3 tablas |
-| Puente MQTT→RabbitMQ (4 colas) | ✅ | Colas con mensajes |
-| Spring Boot Fleet Monitor | ✅ | Compila, REST en 8080 |
-| GpsConsumer → H2 | ✅ | JPA save |
-| AlertConsumer → notificaciones | ✅ | RabbitTemplate send |
-| REST API (`/api/fleet/*`) | ✅ | JSON response |
-| RabbitMQ Exchange + Bindings | ✅ | `exchange.fleet` Direct |
-| Documentación (README) | ✅ | Este archivo |
-
----
+## Declaración de uso de IA
+Este README fue redactado y revisado con asistencia de herramientas de inteligencia artificial para la estructuración del contenido. El estudiante validó que toda la información presentada concuerda con el trabajo realizado y los documentos originales de la práctica.
