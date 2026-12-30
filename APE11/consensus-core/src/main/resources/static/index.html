@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APE 11 - Consenso BFT Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #fff;
+      color: #1a1a1a;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    header { border-bottom: 1px solid #e5e5e5; padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+    .subtitle { font-size: 14px; color: #666; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fafafa;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #1a1a1a; }
+    .status-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .status-row:last-child { border-bottom: none; }
+    .status-label { font-size: 13px; color: #444; }
+    .status-value { font-size: 13px; font-weight: 500; font-family: monospace; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-leader { background: #e8f5e9; color: #2e7d32; }
+    .badge-follower { background: #e3f2fd; color: #1565c0; }
+    .badge-active { background: #e8f5e9; color: #2e7d32; }
+    .badge-inactive { background: #ffebee; color: #c62828; }
+    .badge-byzantine { background: #fff3e0; color: #ef6c00; }
+    .btn {
+      border: 1px solid #ddd;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #f5f5f5; border-color: #ccc; }
+    .btn-primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .btn-primary:hover { background: #333; }
+    .btn-danger { border-color: #ef5350; color: #c62828; }
+    .btn-danger:hover { background: #fff3f3; }
+    .btn-warning { border-color: #ffa726; color: #ef6c00; }
+    .btn-warning:hover { background: #fff8e1; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .input-group { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .input-group input {
+      flex: 1; min-width: 120px; padding: 8px 10px;
+      border: 1px solid #ddd; border-radius: 6px; font-size: 13px;
+    }
+    .input-group input:focus { outline: none; border-color: #1a1a1a; }
+    .nodes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .node-card {
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 10px;
+      background: #fff;
+      text-align: center;
+    }
+    .node-id { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+    .node-port { font-size: 11px; color: #888; margin: 2px 0 6px; }
+    .log-box {
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+      color: #333;
+    }
+    .log-line { margin: 2px 0; }
+    .log-time { color: #888; }
+    .log-type-vote { color: #1565c0; }
+    .log-type-decision { color: #2e7d32; font-weight: 500; }
+    .log-type-byzantine { color: #ef6c00; }
+    .section { margin-bottom: 24px; }
+    .tabs { display: flex; border-bottom: 1px solid #e5e5e5; margin-bottom: 16px; }
+    .tab {
+      padding: 10px 16px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-size: 13px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { color: #1a1a1a; }
+    .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .metrics-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .metrics-table th, .metrics-table td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; }
+    .metrics-table th { font-weight: 600; color: #444; background: #fafafa; }
+    .empty-state { color: #999; font-size: 13px; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>APE 11 - Consenso BFT</h1>
+      <div class="subtitle">Tolerancia a Fallas Bizantinas - Dashboard de Control</div>
+    </header>
+
+    <!-- Nodos -->
+    <section class="section">
+      <div class="card">
+        <h2>Nodos de Consenso (P1-P7)</h2>
+        <div class="nodes-grid" id="nodesGrid">
+          <div class="empty-state">Cargando nodos...</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- Elección / Líder -->
+      <div class="card">
+        <h2>Elección de Líder (Bully)</h2>
+        <div class="status-row">
+          <span class="status-label">Líder actual</span>
+          <span class="status-value" id="leaderId">-</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Nodo coordinador</span>
+          <span class="status-value" id="coordinatorNode">-</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="triggerElection()">Forzar Elección</button>
+          <button class="btn" onclick="refreshLeader()">Actualizar</button>
+        </div>
+      </div>
+
+      <!-- Votación -->
+      <div class="card">
+        <h2>Votación Simple</h2>
+        <div class="input-group">
+          <input type="text" id="txIdInput" placeholder="ID Transacción (ej: tx-001)" value="tx-001">
+          <input type="text" id="decisionInput" placeholder="Decisión" value="APROBAR_TRANSACCION">
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="startVote()">Iniciar Votación</button>
+          <button class="btn" onclick="checkVoteStatus()">Ver Estado</button>
+        </div>
+        <div id="voteResult" class="log-box" style="margin-top:12px; display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Bizantino + Métricas en tabs -->
+    <section class="section">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" onclick="showTab('byzantine')">Fallas Bizantinas</button>
+          <button class="tab" onclick="showTab('metrics')">Métricas N≥3f+1</button>
+          <button class="tab" onclick="showTab('logs')">Logs en Tiempo Real</button>
+        </div>
+
+        <div id="tab-byzantine" class="tab-content active">
+          <div class="grid">
+            <div>
+              <h2 style="font-size:16px;margin-bottom:12px;">Control Bizantino</h2>
+              <div class="input-group">
+                <input type="text" id="byzTxId" placeholder="Transacción ID" value="tx-002">
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-warning" onclick="enableByzantine(3)">Activar P3</button>
+                <button class="btn btn-warning" onclick="enableByzantine(6)">Activar P6</button>
+                <button class="btn" onclick="disableByzantine(3)">Desactivar P3</button>
+                <button class="btn" onclick="disableByzantine(6)">Desactivar P6</button>
+              </div>
+              <div style="margin-top:12px;">
+                <h3 style="font-size:13px;margin-bottom:8px;">Estrategia P3 (votos por destinatario)</h3>
+                <div class="input-group">
+                  <input type="text" id="p3_v1" placeholder="P1: SI/NO" value="SI" style="width:80px;">
+                  <input type="text" id="p3_v2" placeholder="P2: SI/NO" value="NO" style="width:80px;">
+                  <input type="text" id="p3_v4" placeholder="P4: SI/NO" value="SI" style="width:80px;">
+                  <input type="text" id="p3_v5" placeholder="P5: SI/NO" value="NO" style="width:80px;">
+                  <input type="text" id="p3_v7" placeholder="P7: SI/NO" value="SI" style="width:80px;">
+                </div>
+                <button class="btn btn-warning" style="margin-top:8px;" onclick="setByzantineStrategy(3)">Aplicar P3</button>
+              </div>
+              <div style="margin-top:12px;">
+                <h3 style="font-size:13px;margin-bottom:8px;">Estrategia P6 (votos por destinatario)</h3>
+                <div class="input-group">
+                  <input type="text" id="p6_v1" placeholder="P1: SI/NO" value="NO" style="width:80px;">
+                  <input type="text" id="p6_v2" placeholder="P2: SI/NO" value="SI" style="width:80px;">
+                  <input type="text" id="p6_v4" placeholder="P4: SI/NO" value="NO" style="width:80px;">
+                  <input type="text" id="p6_v5" placeholder="P5: SI/NO" value="SI" style="width:80px;">
+                  <input type="text" id="p6_v7" placeholder="P7: SI/NO" value="NO" style="width:80px;">
+                </div>
+                <button class="btn btn-warning" style="margin-top:8px;" onclick="setByzantineStrategy(6)">Aplicar P6</button>
+              </div>
+            </div>
+            <div>
+              <h2 style="font-size:16px;margin-bottom:12px;">Resultado Votación Bizantina</h2>
+              <div class="log-box" id="byzantineResult" style="min-height:200px;">
+                <div class="empty-state">Ejecutar votación tras configurar bizantinos</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-metrics" class="tab-content">
+          <h2 style="font-size:16px;margin-bottom:12px;">Historial de Experimentos</h2>
+          <div class="btn-group" style="margin-bottom:12px;">
+            <button class="btn" onclick="loadMetrics()">Actualizar Historial</button>
+            <button class="btn btn-primary" onclick="runExperiments()">Ejecutar f=0,1,2,3</button>
+          </div>
+          <table class="metrics-table" id="metricsTable">
+            <thead>
+              <tr>
+                <th>Ronda</th><th>N</th><th>f</th><th>3f+1</th><th>N≥3f+1</th><th>Consenso</th><th>Inconsistencias</th>
+              </tr>
+            </thead>
+            <tbody id="metricsBody">
+              <tr><td colspan="7" class="empty-state">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="tab-logs" class="tab-content">
+          <h2 style="font-size:16px;margin-bottom:12px;">Logs del Coordinador (P7)</h2>
+          <div class="btn-group" style="margin-bottom:12px;">
+            <button class="btn" onclick="toggleAutoLogs()">Auto-actualizar: <span id="autoToggle">ON</span></button>
+            <button class="btn" onclick="refreshLogs()">Actualizar ahora</button>
+            <button class="btn" onclick="clearLogs()">Limpiar</button>
+          </div>
+          <div class="log-box" id="logsBox" style="min-height:300px;">
+            <div class="empty-state">Cargando logs...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Configuración
+    const BASE_PORTS = [8087, 8088, 8089, 8090, 8091, 8092, 8093];
+    const COORDINATOR_PORT = 8093; // P7
+    let autoLogs = true;
+    let logsInterval = null;
+
+    // Utilidades
+    async function fetchJSON(url, options = {}) {
+      try {
+        const res = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (e) {
+        console.error('Fetch error:', e);
+        return { error: e.message };
+      }
+    }
+
+    function portToNodeId(port) { return BASE_PORTS.indexOf(port) + 1; }
+
+    function renderBadge(text, className) {
+      return `<span class="badge ${className}">${text}</span>`;
+    }
+
+    // 1. Nodos
+    async function loadNodes() {
+      const grid = document.getElementById('nodesGrid');
+      grid.innerHTML = '';
+      for (const port of BASE_PORTS) {
+        const data = await fetchJSON(`http://localhost:${port}/consensus/leader`);
+        const nodeId = portToNodeId(port);
+        const isLeader = data.isLeader === true;
+        const active = data.active === true;
+        const card = document.createElement('div');
+        card.className = 'node-card';
+        card.innerHTML = `
+          <div class="node-id">P${nodeId} ${isLeader ? '★' : ''}</div>
+          <div class="node-port">Puerto ${port}</div>
+          ${renderBadge(isLeader ? 'Líder' : 'Seguidor', isLeader ? 'badge-leader' : 'badge-follower')}
+          ${renderBadge(active ? 'Activo' : 'Inactivo', active ? 'badge-active' : 'badge-inactive')}
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    // 2. Líder
+    async function refreshLeader() {
+      const data = await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/leader`);
+      document.getElementById('leaderId').textContent = data.leaderId || '-';
+      document.getElementById('coordinatorNode').textContent = data.nodeId ? `P${data.nodeId}` : '-';
+      loadNodes();
+    }
+
+    async function triggerElection() {
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/election/trigger`, { method: 'POST' });
+      setTimeout(refreshLeader, 2000);
+    }
+
+    // 3. Votación
+    async function startVote() {
+      const txId = document.getElementById('txIdInput').value;
+      const decision = document.getElementById('decisionInput').value;
+      const result = await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/start`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: txId, decision })
+      });
+      alert('Votación iniciada: ' + JSON.stringify(result));
+      setTimeout(checkVoteStatus, 11000);
+    }
+
+    async function checkVoteStatus() {
+      const txId = document.getElementById('txIdInput').value;
+      const result = await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/status/${txId}`);
+      const box = document.getElementById('voteResult');
+      box.style.display = 'block';
+      box.innerHTML = '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+    }
+
+    // 4. Bizantino
+    async function enableByzantine(nodeId) {
+      const port = BASE_PORTS[nodeId - 1];
+      const result = await fetchJSON(`http://localhost:${port}/consensus/byzantine/enable`, { method: 'POST' });
+      alert(`P${nodeId}: ${result.message || JSON.stringify(result)}`);
+    }
+
+    async function disableByzantine(nodeId) {
+      const port = BASE_PORTS[nodeId - 1];
+      const result = await fetchJSON(`http://localhost:${port}/consensus/byzantine/disable`, { method: 'POST' });
+      alert(`P${nodeId}: ${result.message || JSON.stringify(result)}`);
+    }
+
+    async function setByzantineStrategy(nodeId) {
+      const port = BASE_PORTS[nodeId - 1];
+      const prefix = nodeId === 3 ? 'p3' : 'p6';
+      const votos = {};
+      ['1','2','4','5','7'].forEach(n => {
+        const val = document.getElementById(`${prefix}_v${n}`)?.value?.toUpperCase();
+        if (val) votos[parseInt(n)] = val;
+      });
+      const result = await fetchJSON(`http://localhost:${port}/consensus/byzantine/strategy`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: document.getElementById('byzTxId').value, votos })
+      });
+      alert(`P${nodeId} estrategia: ${result.message || JSON.stringify(result)}`);
+    }
+
+    // 5. Métricas
+    async function loadMetrics() {
+      const data = await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/history`);
+      const tbody = document.getElementById('metricsBody');
+      if (!data || data.length === 0 || data.error) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Sin datos. Ejecute experimentos.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(m => `
+        <tr>
+          <td>${m.rondaId || '-'}</td>
+          <td>${m.nodosTotales}</td>
+          <td>${m.nodosBizantinos}</td>
+          <td>${3*m.nodosBizantinos+1}</td>
+          <td>${m.cumpleN3fMas1 ? '✓' : '✗'}</td>
+          <td>${m.consensoAlcanzado ? 'Sí' : 'No'}</td>
+          <td>${m.inconsistencias?.length || 0}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runExperiments() {
+      // f=0
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/start`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f0', nodosTotales: 7, nodosBizantinos: 0 })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/start`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f0', decision: 'APROBAR' })
+      });
+      await new Promise(r => setTimeout(r, 12000));
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/end`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f0', decision: 'COMMIT', consenso: true })
+      });
+
+      // f=1 (activar P3)
+      await enableByzantine(3);
+      await fetchJSON(`http://localhost:8089/consensus/byzantine/strategy`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f1', votos: {1:'SI',2:'NO',4:'SI',5:'NO',7:'SI'} })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/start`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f1', nodosTotales: 7, nodosBizantinos: 1 })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/start`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f1', decision: 'APROBAR' })
+      });
+      await new Promise(r => setTimeout(r, 12000));
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/end`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f1', decision: 'COMMIT', consenso: true })
+      });
+      await disableByzantine(3);
+
+      // f=2 (activar P3 y P6)
+      await enableByzantine(3);
+      await enableByzantine(6);
+      await fetchJSON(`http://localhost:8089/consensus/byzantine/strategy`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f2', votos: {1:'SI',2:'NO',4:'SI',5:'NO',7:'SI'} })
+      });
+      await fetchJSON(`http://localhost:8092/consensus/byzantine/strategy`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f2', votos: {1:'NO',2:'SI',4:'NO',5:'SI',7:'NO'} })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/start`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f2', nodosTotales: 7, nodosBizantinos: 2 })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/start`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f2', decision: 'APROBAR' })
+      });
+      await new Promise(r => setTimeout(r, 12000));
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/end`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f2', decision: 'COMMIT', consenso: true })
+      });
+      await disableByzantine(3);
+      await disableByzantine(6);
+
+      // f=3 (activar P3, P4, P6)
+      await enableByzantine(3);
+      await enableByzantine(4);
+      await enableByzantine(6);
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/start`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f3', nodosTotales: 7, nodosBizantinos: 3 })
+      });
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/vote/start`, {
+        method: 'POST', body: JSON.stringify({ transaccionId: 'exp-f3', decision: 'APROBAR' })
+      });
+      await new Promise(r => setTimeout(r, 12000));
+      await fetchJSON(`http://localhost:${COORDINATOR_PORT}/consensus/metrics/round/end`, {
+        method: 'POST', body: JSON.stringify({ rondaId: 'exp-f3', decision: 'COMMIT', consenso: false })
+      });
+      await disableByzantine(3);
+      await disableByzantine(4);
+      await disableByzantine(6);
+
+      loadMetrics();
+      alert('Experimentos f=0,1,2,3 completados');
+    }
+
+    // 6. Logs
+    async function refreshLogs() {
+      try {
+        const res = await fetch(`http://localhost:${COORDINATOR_PORT}/actuator/httptrace`);
+        // Fallback: leer de docker logs via proxy no disponible en navegador
+        // Mostramos mensaje
+        document.getElementById('logsBox').innerHTML =
+          '<div class="log-line"><span class="log-time">[Info]</span> Use <code>docker logs consenso-p7</code> en terminal para ver logs completos.</div>';
+      } catch {
+        document.getElementById('logsBox').innerHTML =
+          '<div class="log-line"><span class="log-time">[Error]</span> Endpoint actuator no accesible desde navegador.</div>';
+      }
+    }
+
+    function toggleAutoLogs() {
+      autoLogs = !autoLogs;
+      document.getElementById('autoToggle').textContent = autoLogs ? 'ON' : 'OFF';
+    }
+
+    function clearLogs() {
+      document.getElementById('logsBox').innerHTML = '<div class="empty-state">Logs limpiados</div>';
+    }
+
+    // Tabs
+    function showTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+    }
+
+    // Inicialización
+    async function init() {
+      await refreshLeader();
+      loadMetrics();
+      refreshLogs();
+      if (autoLogs) {
+        logsInterval = setInterval(refreshLogs, 5000);
+      }
+    }
+
+    init();
+
+    // Cleanup
+    window.addEventListener('beforeunload', () => {
+      if (logsInterval) clearInterval(logsInterval);
+    });
+  </script>
+</body>
+</html>

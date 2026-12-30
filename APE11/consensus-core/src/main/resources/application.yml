@@ -1,0 +1,32 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: consenso-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASS:guest}
+
+consenso:
+  node-id: ${NODE_ID:1}
+  total-nodes: ${TOTAL_NODES:7}
+  election-timeout-ms: 5000
+  vote-timeout-ms: 10000
+  byzantine-enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.empresa.consensus: DEBUG
+    org.springframework.amqp: INFO
